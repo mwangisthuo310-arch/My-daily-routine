@@ -1,0 +1,185 @@
+
+import json
+import time
+from datetime import datetime, date
+from pathlib import Path
+
+DATA_FILE = Path("daily_routine.json")
+
+# Customize your daily routine here
+DEFAULT_ROUTINE = [
+    {"time": "06:00", "task": "Wake up and make your bed"},
+    {"time": "06:30", "task": "Morning exercise"},
+    {"time": "07:00", "task": "Shower and breakfast"},
+    {"time": "08:00", "task": "Study and professional development"},
+    {"time": "10:00", "task": "Work / Important tasks"},
+    {"time": "13:00", "task": "Lunch and short break"},
+    {"time": "14:00", "task": "Continue working"},
+    {"time": "17:00", "task": "Personal projects and learning"},
+    {"time": "18:00", "task": "Exercise or outdoor activities"},
+    {"time": "19:00", "task": "Dinner"},
+    {"time": "20:00", "task": "Reading and skill development"},
+    {"time": "21:30", "task": "Prepare for tomorrow"},
+    {"time": "22:00", "task": "Sleep"}
+]
+
+
+def load_data():
+    if DATA_FILE.exists():
+        with open(DATA_FILE, "r") as file:
+            data = json.load(file)
+
+        if data.get("date") == str(date.today()):
+            return data
+
+    return {
+        "date": str(date.today()),
+        "routine": DEFAULT_ROUTINE,
+        "completed": []
+    }
+
+
+def save_data():
+    with open(DATA_FILE, "w") as file:
+        json.dump(data, file, indent=4)
+
+
+data = load_data()
+
+
+def show_routine():
+    print("\n========== YOUR DAILY ROUTINE ==========")
+
+    for i, task in enumerate(data["routine"]):
+        status = "DONE" if i in data["completed"] else "PENDING"
+
+        print(
+            f"{i + 1}. {task['time']} - "
+            f"{task['task']} [{status}]"
+        )
+
+    print("========================================")
+
+
+def mark_complete():
+    show_routine()
+
+    try:
+        number = int(input("\nEnter task number completed: ")) - 1
+
+        if 0 <= number < len(data["routine"]):
+            if number not in data["completed"]:
+                data["completed"].append(number)
+                save_data()
+                print("Great! Task marked as completed.")
+            else:
+                print("This task is already completed.")
+        else:
+            print("Invalid task number.")
+
+    except ValueError:
+        print("Please enter a valid number.")
+
+
+def show_progress():
+    total = len(data["routine"])
+    completed = len(data["completed"])
+
+    percentage = (completed / total * 100) if total else 0
+
+    print("\n========== DAILY PROGRESS ==========")
+    print(f"Completed: {completed}/{total}")
+    print(f"Remaining: {total - completed}")
+    print(f"Productivity: {percentage:.1f}%")
+    print("====================================")
+
+
+def check_reminders():
+    current_time = datetime.now().strftime("%H:%M")
+
+    for i, task in enumerate(data["routine"]):
+        if task["time"] == current_time and i not in data["completed"]:
+            print("\n" + "*" * 45)
+            print("REMINDER: YOUR NEXT ACTIVITY IS DUE!")
+            print(task["task"])
+            print("*" * 45)
+
+
+def add_task():
+    task_time = input("Enter time (HH:MM): ")
+    task_name = input("Enter activity: ")
+
+    try:
+        datetime.strptime(task_time, "%H:%M")
+
+        data["routine"].append({
+            "time": task_time,
+            "task": task_name
+        })
+
+        data["routine"].sort(key=lambda x: x["time"])
+        data["completed"] = []
+        save_data()
+
+        print("New activity added successfully.")
+
+    except ValueError:
+        print("Invalid time format. Use HH:MM.")
+
+
+def reminder_mode():
+    print("\nReminder mode activated.")
+    print("Keep this program running to receive reminders.")
+    print("Press CTRL+C to stop.")
+
+    try:
+        while True:
+            check_reminders()
+            time.sleep(30)
+
+    except KeyboardInterrupt:
+        print("\nReminder mode stopped.")
+
+
+def main():
+    while True:
+        print("""
+====================================
+       DAILY ROUTINE MANAGER
+====================================
+1. View my daily routine
+2. Mark activity as completed
+3. View productivity report
+4. Add a new activity
+5. Start automatic reminders
+6. Exit
+====================================
+""")
+
+        choice = input("Choose an option: ")
+
+        if choice == "1":
+            show_routine()
+
+        elif choice == "2":
+            mark_complete()
+
+        elif choice == "3":
+            show_progress()
+
+        elif choice == "4":
+            add_task()
+
+        elif choice == "5":
+            reminder_mode()
+
+        elif choice == "6":
+            print("Have a productive day!")
+            break
+
+        else:
+            print("Invalid selection. Try again.")
+
+
+if __name__ == "__main__":
+    main()
